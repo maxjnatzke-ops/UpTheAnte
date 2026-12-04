@@ -21,8 +21,11 @@ const WALK_SPEED: float = 9.0
 const SPRINT_SPEED: float = 15.0
 const JUMP_VELOCITY: float = 7.5
 
-const GROUND_ACCELERATION: float = 35.0
-const AIR_ACCELERATION: float = 12.0
+const GROUND_ACCELERATION: float = 42.0
+const GROUND_BRAKING: float = 48.0
+const AIR_ACCELERATION: float = 9.0
+const AIR_DRAG: float = 0.8
+const MAX_AIR_SPEED: float = 18.0
 
 
 # --------------------------------------------------
@@ -76,6 +79,8 @@ var was_on_wall: bool = false
 var camera_stand_position: Vector3
 
 const CAMERA_RECOVERY_SPEED: float = 12.0
+const WALL_RUN_CAMERA_TILT: float = 0.12
+const CAMERA_TILT_SPEED: float = 8.0
 
 
 # --------------------------------------------------
@@ -339,24 +344,39 @@ func _physics_process(delta: float) -> void:
 
 	elif not is_wall_running:
 
-		var acceleration := GROUND_ACCELERATION
+		var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
 
-		if not is_on_floor():
-			acceleration = AIR_ACCELERATION
+		if is_on_floor():
+			# Responsive ground control: accelerate while moving,
+			# brake firmly when the player releases the movement keys.
+			if direction.length() > 0.01:
+				var target_velocity := direction * current_speed
+				horizontal_velocity = horizontal_velocity.move_toward(
+					target_velocity,
+					GROUND_ACCELERATION * delta
+				)
+			else:
+				horizontal_velocity = horizontal_velocity.move_toward(
+					Vector3.ZERO,
+					GROUND_BRAKING * delta
+				)
+		else:
+			# Air control changes your trajectory without deleting
+			# the momentum you carried into the jump.
+			if direction.length() > 0.01:
+				horizontal_velocity += direction * AIR_ACCELERATION * delta
 
-		var target_velocity := direction * current_speed
+			var air_speed_limit := maxf(current_speed, MAX_AIR_SPEED)
+			if horizontal_velocity.length() > air_speed_limit:
+				horizontal_velocity = horizontal_velocity.normalized() * air_speed_limit
+			else:
+				horizontal_velocity = horizontal_velocity.move_toward(
+					Vector3.ZERO,
+					AIR_DRAG * delta
+				)
 
-		velocity.x = move_toward(
-			velocity.x,
-			target_velocity.x,
-			acceleration * delta
-		)
-
-		velocity.z = move_toward(
-			velocity.z,
-			target_velocity.z,
-			acceleration * delta
-		)
+		velocity.x = horizontal_velocity.x
+		velocity.z = horizontal_velocity.z
 
 	# --------------------------------------------------
 	# WALL SLIDING
@@ -420,6 +440,18 @@ func update_slide_camera(delta: float) -> void:
 	first_person_camera.position = first_person_camera.position.lerp(
 		target,
 		minf(CAMERA_RECOVERY_SPEED * delta, 1.0)
+	)
+
+	# Subtle camera roll communicates wall-running without obscuring aim.
+	var target_tilt := 0.0
+	if is_wall_running:
+		var side := first_person_camera.global_transform.basis.x.dot(last_wall_normal)
+		target_tilt = -signf(side) * WALL_RUN_CAMERA_TILT
+
+	first_person_camera.rotation.z = lerpf(
+		first_person_camera.rotation.z,
+		target_tilt,
+		minf(CAMERA_TILT_SPEED * delta, 1.0)
 	)
 
 
@@ -492,3 +524,4 @@ func respawn_player() -> void:
 	last_wall_normal = Vector3.ZERO
 
 	first_person_camera.position = camera_stand_position
+	first_person_camera.rotation.z = 0.0

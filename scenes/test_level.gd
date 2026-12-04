@@ -26,6 +26,8 @@ func _ready() -> void:
 	create_parkour_course()
 	create_combat_course()
 	create_architecture_details()
+	create_course_details()
+	create_course_gates()
 
 	print("UP THE ANTE TEST FACILITY CREATED")
 
@@ -238,85 +240,188 @@ func create_shooting_range() -> void:
 # --------------------------------------------------
 
 func create_parkour_course() -> void:
+	# The parkour area is divided into five readable stages:
+	# sprint/vault, precision jumps, wall run, moving platform, final sweep.
+
 	create_box(
 		Vector3(160, -0.5, 0),
 		Vector3(200, 1, 140),
 		floor_mat
 	)
 
-	# Main elevated route
-	var platforms := [
-		Vector3(85, 2, -45),
-		Vector3(105, 4, -30),
-		Vector3(125, 6, -45),
-		Vector3(145, 8, -25),
-		Vector3(165, 10, -45),
-		Vector3(185, 8, -25),
-		Vector3(205, 11, -45),
-		Vector3(225, 8, -25),
-		Vector3(240, 6, 0),
-		Vector3(220, 9, 25),
-		Vector3(195, 12, 45),
-		Vector3(170, 9, 25),
-		Vector3(145, 12, 45),
-		Vector3(120, 8, 25),
-		Vector3(95, 6, 45)
+	# Stage 1: sprint runway and low vault obstacles
+	create_box(
+		Vector3(88, 0.08, 0),
+		Vector3(36, 0.16, 30),
+		dark_mat,
+		false
+	)
+
+	for x in [96, 104, 112]:
+		create_box(
+			Vector3(x, 0.65, 0),
+			Vector3(2.0, 1.3, 12),
+			wall_mat
+		)
+		create_box(
+			Vector3(x, 1.34, 0),
+			Vector3(2.2, 0.12, 12.2),
+			brass_mat,
+			false
+		)
+
+	# Stage 2: alternating precision platforms
+	var precision_route := [
+		Vector3(122, 2, -17),
+		Vector3(135, 3, 0),
+		Vector3(148, 4, 17),
+		Vector3(161, 5, 0),
+		Vector3(174, 6, -17)
 	]
 
-	for p in platforms:
-		create_box(p, Vector3(12, 1, 12), blue_mat)
+	for p in precision_route:
+		create_box(p, Vector3(9, 1, 9), blue_mat)
 
-	# Easier route
-	var easy_route := [
-		Vector3(85, 1, 20),
-		Vector3(110, 2, 5),
-		Vector3(135, 3, 20),
-		Vector3(160, 4, 5),
-		Vector3(185, 3, 20),
-		Vector3(210, 4, 5),
-		Vector3(235, 3, 20)
-	]
+	# A wider recovery platform before the wall-run section
+	create_box(
+		Vector3(180, 6, -29),
+		Vector3(18, 1, 12),
+		dark_mat
+	)
 
-	for p in easy_route:
-		create_box(p, Vector3(15, 1, 15), wall_mat)
-
-	# Wall-run corridor
+	# Stage 3: wall-run corridor. The parallel walls form a clear run lane.
 	create_wall_run_corridor(
-		Vector3(160, 7, -45),
-		32,
-		14,
+		Vector3(180, 8, 0),
+		38,
+		16,
 		Color("#17617c")
 	)
 
-	# Moving platform
+	# Bright strips identify the wall-run surfaces
+	for side in [-1.0, 1.0]:
+		create_box(
+			Vector3(180 + side * 6.35, 8, 0),
+			Vector3(0.12, 0.18, 36),
+			light_mat,
+			false
+		)
+
+	# Exit platform
+	create_box(
+		Vector3(180, 6, 29),
+		Vector3(18, 1, 12),
+		dark_mat
+	)
+
+	# Stage 4: moving platform crossing
+	create_box(
+		Vector3(197, 6, 29),
+		Vector3(10, 1, 10),
+		blue_mat
+	)
+
 	create_moving_platform(
-		Vector3(150, 5, 5),
-		Vector3(150, 5, 17),
-		Vector3(12, 1, 12),
+		Vector3(210, 7, 29),
+		Vector3(226, 7, 29),
+		Vector3(10, 1, 10),
 		blue_mat,
-		3.0
+		2.8
 	)
 
-	# Rotating obstacle
+	create_box(
+		Vector3(239, 5, 29),
+		Vector3(12, 1, 12),
+		dark_mat
+	)
+
+	# Stage 5: final rotating sweeper and finish platform
+	create_box(
+		Vector3(239, 4, 12),
+		Vector3(12, 1, 12),
+		blue_mat
+	)
+
 	create_rotating_bar(
-		Vector3(210, 3, -5),
-		14.0,
-		0.5,
-		4.0
+		Vector3(239, 3.5, -3),
+		15.0,
+		0.55,
+		3.5
 	)
 
-	# Outer walls
+	create_box(
+		Vector3(239, 3, -20),
+		Vector3(18, 1, 16),
+		blue_mat
+	)
+
+	# Optional high-risk shortcut: a narrow elevated line over the main route
+	var shortcut := [
+		Vector3(116, 8, 35),
+		Vector3(145, 10, 35),
+		Vector3(174, 12, 35),
+		Vector3(205, 13, 35),
+		Vector3(235, 10, 35)
+	]
+
+	for p in shortcut:
+		create_box(p, Vector3(7, 0.8, 7), brass_mat)
+
+	# Easier bypass route with wider, lower platforms
+	var easy_route := [
+		Vector3(90, 1, -48),
+		Vector3(116, 1.5, -48),
+		Vector3(142, 2, -48),
+		Vector3(168, 2.5, -48),
+		Vector3(194, 2.5, -48),
+		Vector3(220, 2, -48),
+		Vector3(242, 1, -30)
+	]
+
+	for p in easy_route:
+		create_box(p, Vector3(18, 1, 18), wall_mat)
+
+	# Course boundaries and visual separation
 	create_box(Vector3(260, 4, 0), Vector3(1, 8, 140), wall_mat)
 	create_box(Vector3(160, 4, -70), Vector3(200, 8, 1), wall_mat)
 	create_box(Vector3(160, 4, 70), Vector3(200, 8, 1), wall_mat)
 
 	create_sign(
-		"PARKOUR COURSE",
-		Vector3(160, 12, -60),
+		"PARKOUR // MOVEMENT TRIAL",
+		Vector3(160, 13, -60),
 		Color("#64b5d0"),
-		1.0
+		0.8
 	)
 
+	create_sign(
+		"01  VAULT",
+		Vector3(91, 4, -15),
+		Color("#ffdc9c"),
+		0.45
+	)
+	create_sign(
+		"02  PRECISION",
+		Vector3(145, 9, -28),
+		Color("#64b5d0"),
+		0.45
+	)
+	create_sign(
+		"03  WALL RUN",
+		Vector3(180, 14, -25),
+		Color("#64b5d0"),
+		0.45
+	)
+	create_sign(
+		"04  TRANSFER",
+		Vector3(218, 11, 43),
+		Color("#ffdc9c"),
+		0.45
+	)
+	create_sign(
+		"05  FINAL SWEEP",
+		Vector3(239, 8, -30),
+		Color("#ffdc9c"),
+		0.45
+	)
 
 # --------------------------------------------------
 # COMBAT PARKOUR
@@ -329,40 +434,62 @@ func create_combat_course() -> void:
 		floor_mat
 	)
 
+	# Combat route: move between cover, elevated firing positions,
+	# and exposed jumps instead of following one straight platform line.
 	var platforms := [
-		Vector3(-35, 2, -100),
-		Vector3(-15, 4, -115),
-		Vector3(10, 6, -100),
-		Vector3(35, 4, -125),
-		Vector3(20, 8, -145),
-		Vector3(0, 10, -160),
-		Vector3(-25, 7, -180),
-		Vector3(-40, 5, -200),
-		Vector3(-15, 9, -215),
-		Vector3(15, 12, -230),
-		Vector3(40, 8, -245),
-		Vector3(20, 13, -265),
-		Vector3(-5, 10, -280)
+		Vector3(-38, 2, -100),
+		Vector3(-18, 3, -116),
+		Vector3(8, 5, -105),
+		Vector3(34, 3, -124),
+		Vector3(20, 7, -145),
+		Vector3(-2, 9, -163),
+		Vector3(-28, 6, -181),
+		Vector3(-40, 4, -202),
+		Vector3(-15, 8, -218),
+		Vector3(15, 11, -235),
+		Vector3(39, 7, -252),
+		Vector3(20, 12, -270),
+		Vector3(-5, 9, -286)
 	]
 
 	for p in platforms:
-		create_box(p, Vector3(12, 1, 12), orange_mat)
+		create_box(p, Vector3(11, 1, 11), orange_mat)
 
-	# Side obstacles
-	for z in [-125, -165, -205, -245]:
+	# Ground-level cover lanes
+	for z in [-120, -160, -200, -240]:
 		create_box(
-			Vector3(-48, 2, z),
-			Vector3(5, 4, 8),
+			Vector3(-35, 1.5, z),
+			Vector3(12, 3, 2),
+			wall_mat
+		)
+		create_box(
+			Vector3(35, 1.5, z - 12),
+			Vector3(12, 3, 2),
 			wall_mat
 		)
 
+	# Tall cover blocks create alternating sightlines
+	create_box(Vector3(-18, 3, -137), Vector3(5, 6, 5), dark_mat)
+	create_box(Vector3(18, 3, -177), Vector3(5, 6, 5), dark_mat)
+	create_box(Vector3(-18, 3, -217), Vector3(5, 6, 5), dark_mat)
+	create_box(Vector3(18, 3, -257), Vector3(5, 6, 5), dark_mat)
+
+	# Raised firing perches beside the route
+	for pos in [
+		Vector3(-48, 3, -145),
+		Vector3(48, 3, -185),
+		Vector3(-48, 3, -225),
+		Vector3(48, 3, -265)
+	]:
+		create_box(pos, Vector3(8, 1, 8), dark_mat)
 		create_box(
-			Vector3(48, 2, z - 15),
-			Vector3(5, 4, 8),
-			wall_mat
+			pos + Vector3(0, 0.7, 0),
+			Vector3(8.2, 0.12, 8.2),
+			brass_mat,
+			false
 		)
 
-	# Wall-run corridor
+	# Wall-run transfer section
 	create_wall_run_corridor(
 		Vector3(0, 7, -190),
 		35,
@@ -370,33 +497,36 @@ func create_combat_course() -> void:
 		Color("#9b5025")
 	)
 
-	# Targets
+	# Targets placed along the elevated route
 	var targets := [
-		Vector3(-35, 2.8, -100),
-		Vector3(-15, 4.8, -115),
-		Vector3(10, 6.8, -100),
-		Vector3(35, 4.8, -125),
-		Vector3(20, 8.8, -145),
-		Vector3(0, 10.8, -160),
-		Vector3(-25, 7.8, -180),
-		Vector3(-40, 5.8, -200),
-		Vector3(-15, 9.8, -215),
-		Vector3(15, 12.8, -230),
-		Vector3(40, 8.8, -245),
-		Vector3(20, 13.8, -265),
-		Vector3(-5, 10.8, -280)
+		Vector3(-38, 2.8, -100),
+		Vector3(-18, 3.8, -116),
+		Vector3(8, 5.8, -105),
+		Vector3(34, 3.8, -124),
+		Vector3(20, 7.8, -145),
+		Vector3(-2, 9.8, -163),
+		Vector3(-28, 6.8, -181),
+		Vector3(-40, 4.8, -202),
+		Vector3(-15, 8.8, -218),
+		Vector3(15, 11.8, -235),
+		Vector3(39, 7.8, -252),
+		Vector3(20, 12.8, -270),
+		Vector3(-5, 9.8, -286)
 	]
 
 	for p in targets:
 		create_target(p)
 
-	create_sign(
-		"COMBAT PARKOUR",
-		Vector3(0, 10, -80),
-		Color("#e5a05a"),
-		1.0
-	)
+	# Outer boundaries
+	create_box(Vector3(-60, 4, -185), Vector3(1, 8, 230), wall_mat)
+	create_box(Vector3(60, 4, -185), Vector3(1, 8, 230), wall_mat)
 
+	create_sign(
+		"COMBAT PARKOUR // LIVE FIRE TRIAL",
+		Vector3(0, 12, -80),
+		Color("#e5a05a"),
+		0.75
+	)
 
 # --------------------------------------------------
 # MOVING PLATFORM
@@ -670,3 +800,212 @@ func create_box(
 	else:
 		body.collision_layer = 0
 		body.collision_mask = 0
+
+
+
+# --------------------------------------------------
+# COURSE PRESENTATION
+# --------------------------------------------------
+
+func create_course_details() -> void:
+	# Main hub floor inlays
+	for x in [-52, -36, -20, 20, 36, 52]:
+		create_box(
+			Vector3(x, 0.025, 0),
+			Vector3(0.12, 0.04, 118),
+			brass_mat,
+			false
+		)
+
+	# Shooting range lane markings
+	for z in [-55, -45, -25, -15, 15, 25, 45, 55]:
+		create_box(
+			Vector3(-160, 0.025, z),
+			Vector3(180, 0.035, 0.16),
+			brass_mat,
+			false
+		)
+
+	# Shooting range firing line
+	create_box(
+		Vector3(-245, 0.04, 0),
+		Vector3(0.35, 0.06, 126),
+		red_mat,
+		false
+	)
+
+	# Small illuminated lane indicators
+	for x in [-235, -195, -155, -115, -75]:
+		for z in [-62, 62]:
+			create_box(
+				Vector3(x, 0.08, z),
+				Vector3(2.5, 0.12, 0.5),
+				light_mat,
+				false
+			)
+
+	# Parkour floor guide lines
+	for z in [-55, -35, -15, 5, 25, 45, 65]:
+		create_box(
+			Vector3(160, 0.025, z),
+			Vector3(184, 0.035, 0.12),
+			blue_mat,
+			false
+		)
+
+	# Combat course floor guide lines
+	for z in [-105, -135, -165, -195, -225, -255, -285]:
+		create_box(
+			Vector3(0, 0.025, z),
+			Vector3(108, 0.035, 0.12),
+			orange_mat,
+			false
+		)
+
+	# Subtle industrial support columns in the shooting range
+	for x in [-245, -205, -165, -125, -85]:
+		for z in [-66, 66]:
+			create_box(
+				Vector3(x, 4, z),
+				Vector3(1.2, 8, 1.2),
+				dark_mat
+			)
+			create_box(
+				Vector3(x, 7.8, z),
+				Vector3(1.8, 0.35, 1.8),
+				brass_mat,
+				false
+			)
+
+	# Parkour side lighting
+	for x in [72, 248]:
+		for z in [-50, -20, 10, 40]:
+			create_light(Vector3(x, 5, z), 0.8, 10)
+
+	# Combat course side lighting
+	for z in [-110, -150, -190, -230, -270]:
+		create_light(Vector3(-52, 5, z), 0.65, 9)
+		create_light(Vector3(52, 5, z), 0.65, 9)
+
+
+func create_course_gates() -> void:
+	# Shooting range entrance frame
+	create_gate(
+		Vector3(-65, 0, 0),
+		12.0,
+		8.0,
+		red_mat,
+		brass_mat
+	)
+	create_sign(
+		"RANGE ENTRY",
+		Vector3(-65, 9, 0),
+		Color("#e5bd78"),
+		0.55
+	)
+
+	# Parkour start and finish frames
+	create_gate(
+		Vector3(78, 0, 0),
+		16.0,
+		9.0,
+		blue_mat,
+		brass_mat
+	)
+	create_sign(
+		"START",
+		Vector3(78, 10, 0),
+		Color("#64b5d0"),
+		0.75
+	)
+
+	create_gate(
+		Vector3(246, 0, 0),
+		16.0,
+		9.0,
+		blue_mat,
+		brass_mat
+	)
+	create_sign(
+		"FINISH",
+		Vector3(246, 10, 0),
+		Color("#ffdc9c"),
+		0.75
+	)
+
+	# Combat parkour start and finish frames
+	create_gate(
+		Vector3(0, 0, -82),
+		16.0,
+		9.0,
+		orange_mat,
+		brass_mat
+	)
+	create_sign(
+		"COMBAT START",
+		Vector3(0, 10, -82),
+		Color("#e5a05a"),
+		0.65
+	)
+
+	create_gate(
+		Vector3(0, 0, -292),
+		16.0,
+		9.0,
+		orange_mat,
+		brass_mat
+	)
+	create_sign(
+		"COURSE COMPLETE",
+		Vector3(0, 10, -292),
+		Color("#ffdc9c"),
+		0.6
+	)
+
+
+func create_gate(
+	center: Vector3,
+	width: float,
+	height: float,
+	frame_material: Material,
+	accent_material: Material
+) -> void:
+	var post_width := 0.8
+
+	# Left and right structural posts
+	for side in [-1.0, 1.0]:
+		create_box(
+			center + Vector3(side * (width / 2.0), height / 2.0, 0),
+			Vector3(post_width, height, 1.0),
+			frame_material
+		)
+
+		create_box(
+			center + Vector3(side * (width / 2.0), 0.25, 0),
+			Vector3(1.2, 0.5, 1.4),
+			accent_material,
+			false
+		)
+
+	# Header beam
+	create_box(
+		center + Vector3(0, height, 0),
+		Vector3(width + post_width, 1.0, 1.2),
+		frame_material
+	)
+
+	# Thin illuminated header strip
+	create_box(
+		center + Vector3(0, height - 0.65, -0.62),
+		Vector3(width - 1.0, 0.12, 0.08),
+		light_mat,
+		false
+	)
+
+	# Small floor threshold
+	create_box(
+		center + Vector3(0, 0.035, 0),
+		Vector3(width, 0.07, 1.8),
+		accent_material,
+		false
+	)
