@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://il27kyrm48o6"]
+
+[ext_resource type="Script" uid="uid://bye5i15nvgmvb" path="res://scenes/test_level.gd" id="1_0bbpv"]
+[ext_resource type="PackedScene" uid="uid://bi10k8upvdmk8" path="res://scenes/Player.tscn" id="1_elqb8"]
+[ext_resource type="Script" uid="uid://dhsi3l1sao66f" path="res://scenes/menu_manager.gd" id="3_0bbpv"]
+
+[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_rvslj"]
+
+[sub_resource type="Sky" id="Sky_rvslj"]
+sky_material = SubResource("PhysicalSkyMaterial_rvslj")
+
+[sub_resource type="Environment" id="Environment_elqb8"]
+background_mode = 2
+sky = SubResource("Sky_rvslj")
+
+[node name="Main" type="Node3D" unique_id=1633436531]
+script = ExtResource("1_0bbpv")
+
+[node name="FirstPersonPlayer" parent="." unique_id=1770006180 instance=ExtResource("1_elqb8")]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="FirstPersonPlayer" unique_id=1507371233]
+
+[node name="SpeedLabel" type="Label" parent="FirstPersonPlayer/CanvasLayer" unique_id=751155525]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "SPEED: 0.0 m/s"
+
+[node name="AmmoLabel" type="Label" parent="FirstPersonPlayer/CanvasLayer" unique_id=709123036]
+anchors_preset = -1
+anchor_right = 0.009000001
+offset_left = 1073.0
+offset_top = 605.0
+offset_right = 1114.632
+offset_bottom = 628.0
+text = "12 / 48"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="HitMarker" type="Label" parent="FirstPersonPlayer/CanvasLayer" unique_id=276360798]
+anchors_preset = -1
+offset_left = 421.0
+offset_top = 274.0
+offset_right = 747.0
+offset_bottom = 368.0
+text = ">      <"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Crosshair" type="Label" parent="FirstPersonPlayer/CanvasLayer" unique_id=2110648160]
+offset_left = 415.0
+offset_top = 189.0
+offset_right = 768.0
+offset_bottom = 487.0
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=92990364]
+transform = Transform3D(0.9792648, 0.20157307, -0.020218115, 0.04676938, -0.12784298, 0.99069107, 0.1971119, -0.9710945, -0.13461956, -4.591545, 20.530441, -7.117897)
+light_color = Color(0.98805946, 0.9414922, 0.8286351, 1)
+light_energy = 3.0
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=279261165]
+environment = SubResource("Environment_elqb8")
+
+[node name="MenuManager" type="Node3D" parent="." unique_id=991029014]
+script = ExtResource("3_0bbpv")

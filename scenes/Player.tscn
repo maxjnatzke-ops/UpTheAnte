@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://bi10k8upvdmk8"]
+
+[ext_resource type="Script" uid="uid://b10w727cd4w1g" path="res://scenes/player.gd" id="1_3li8b"]
+[ext_resource type="PackedScene" uid="uid://ci5pf3yk1iagi" path="res://scenes/first_person_camera.tscn" id="2_mdl7e"]
+[ext_resource type="Script" uid="uid://b55ovcs7sct0a" path="res://scenes/first_person_camera.gd" id="3_qu4a1"]
+[ext_resource type="Script" uid="uid://1x07pwjg1ss4" path="res://scenes/gun.gd" id="4_mdl7e"]
+[ext_resource type="PackedScene" uid="uid://b35gfhlhs80fg" path="res://projectile.tscn" id="5_qu4a1"]
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_xy6cu"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_xy6cu"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ev5em"]
+size = Vector3(0.15, 0.18, 0.45)
+
+[sub_resource type="QuadMesh" id="QuadMesh_fqp3d"]
+size = Vector2(0.2, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_emayw"]
+emission_enabled = true
+emission = Color(1, 0.56078434, 0, 1)
+emission_energy_multiplier = 2.0
+
+[node name="FirstPersonPlayer" type="CharacterBody3D" unique_id=1770006180]
+script = ExtResource("1_3li8b")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=115085161]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.080463514, 0.93900555, -0.07175827)
+mesh = SubResource("CapsuleMesh_xy6cu")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=193926717]
+transform = Transform3D(0.9999962, 0.00044991283, 0.0027264734, -0.0004429338, 0.99999666, -0.0025590772, -0.0027276156, 0.0025578595, 0.999993, 0.082980454, 0.93893826, -0.10395861)
+shape = SubResource("CapsuleShape3D_xy6cu")
+
+[node name="FirstPersonCamera" parent="." unique_id=362584235 instance=ExtResource("2_mdl7e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04385543, 1.4407587, -0.41839242)
+script = ExtResource("3_qu4a1")
+
+[node name="WeaponHolder" type="Node3D" parent="FirstPersonCamera" unique_id=649064]
+script = ExtResource("4_mdl7e")
+projectile_scene = ExtResource("5_qu4a1")
+
+[node name="WeaponModel" type="Node3D" parent="FirstPersonCamera/WeaponHolder" unique_id=1915913612]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.25, -0.6)
+
+[node name="PistolBody" type="MeshInstance3D" parent="FirstPersonCamera/WeaponHolder/WeaponModel" unique_id=240663008]
+mesh = SubResource("BoxMesh_ev5em")
+
+[node name="MuzzleFlash" type="Node3D" parent="FirstPersonCamera/WeaponHolder/WeaponModel" unique_id=570535722]
+
+[node name="FlashLight" type="OmniLight3D" parent="FirstPersonCamera/WeaponHolder/WeaponModel/MuzzleFlash" unique_id=1794582672]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.23249793)
+visible = false
+light_color = Color(1, 0.5372549, 0.20392157, 1)
+light_energy = 1.5
+omni_range = 2.0
+
+[node name="FlashMesh" type="MeshInstance3D" parent="FirstPersonCamera/WeaponHolder/WeaponModel/MuzzleFlash" unique_id=220783500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.22844136)
+visible = false
+mesh = SubResource("QuadMesh_fqp3d")
+surface_material_override/0 = SubResource("StandardMaterial3D_emayw")
+
+[node name="WeaponRayCast" type="RayCast3D" parent="FirstPersonCamera/WeaponHolder" unique_id=1814453189]
+target_position = Vector3(0, 0, -100)
+collide_with_areas = true
