@@ -3,6 +3,13 @@ extends CharacterBody3D
 
 @onready var first_person_camera: Camera3D = $FirstPersonCamera
 @onready var speed_label: Label = $CanvasLayer/SpeedLabel
+@onready var footstep_audio: AudioStreamPlayer = $FootstepAudio
+@onready var reward_audio: AudioStreamPlayer = $RewardAudio
+
+const FOOTSTEP_SOUNDS: Array[AudioStream] = [
+	preload("res://Audio/footstep_1.wav"),
+	preload("res://Audio/footstep_2.wav")
+]
 
 # --------------------------------------------------
 # RESPAWN
@@ -11,6 +18,10 @@ extends CharacterBody3D
 @export var FALL_LIMIT: float = -35.0
 
 var spawn_position: Vector3
+var footstep_timer: float = 0.0
+var chip_bar: Control
+var home_position: Vector3
+var was_grounded: bool = true
 
 
 # --------------------------------------------------
@@ -42,6 +53,9 @@ var slide_timer: float = 0.0
 var slide_cooldown_timer: float = 0.0
 var slide_direction: Vector3 = Vector3.ZERO
 var slide_requested: bool = false
+var dash_requested: bool = false
+var dash_cooldown: float = 0.0
+var dash_flash_timer: float = 0.0
 
 
 # --------------------------------------------------
@@ -96,6 +110,19 @@ var jump_requested: bool = false
 
 func _ready() -> void:
 	spawn_position = global_position
+	home_position = global_position
+	var third := preload("res://character/third_person.gd").new()
+	add_child.call_deferred(third)
+	chip_bar = preload("res://chip_bar.gd").new()
+	chip_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	chip_bar.position = Vector2(14, -184)
+	chip_bar.custom_minimum_size = Vector2(112, 174)
+	chip_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The player's CanvasLayer is added by Main.tscn.
+	$CanvasLayer.add_child.call_deferred(chip_bar)
+	add_to_group("player")
+	footstep_audio.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	reward_audio.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	camera_stand_position = first_person_camera.position
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -114,6 +141,8 @@ func _input(event: InputEvent) -> void:
 
 		elif event.keycode == KEY_CTRL:
 			slide_requested = true
+		elif event.keycode == KEY_Q:
+			dash_requested = true
 
 
 # --------------------------------------------------
@@ -180,6 +209,8 @@ func _physics_process(delta: float) -> void:
 
 	# Timers
 	slide_timer = maxf(slide_timer - delta, 0.0)
+	dash_cooldown = maxf(dash_cooldown - delta, 0.0)
+	dash_flash_timer = maxf(dash_flash_timer - delta, 0.0)
 	slide_cooldown_timer = maxf(slide_cooldown_timer - delta, 0.0)
 	wall_run_cooldown = maxf(wall_run_cooldown - delta, 0.0)
 	wall_jump_grace_timer = maxf(wall_jump_grace_timer - delta, 0.0)
@@ -200,9 +231,29 @@ func _physics_process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_SHIFT):
 		current_speed = SPRINT_SPEED
 
+	var run_manager := get_tree().get_first_node_in_group("run_manager")
+	if run_manager != null:
+		current_speed *= float(run_manager.get("movement_multiplier"))
+
 	# Gravity
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+
+	# --------------------------------------------------
+	# DASH
+	# --------------------------------------------------
+	if dash_requested:
+		if dash_cooldown <= 0.0:
+			var dash_direction := -first_person_camera.global_transform.basis.z
+			dash_direction.y = 0.0
+			dash_direction = dash_direction.normalized()
+			velocity.x += dash_direction.x * 14.0
+			velocity.z += dash_direction.z * 14.0
+			dash_cooldown = 1.25
+			dash_flash_timer = 0.18
+			play_player_sfx("dash", randf_range(0.96, 1.04), -2.0)
+			flash_screen(Color(0.15, 0.75, 1.0, 0.13))
+		dash_requested = false
 
 	# --------------------------------------------------
 	# NORMAL JUMP
@@ -213,6 +264,7 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor():
 
 			velocity.y = JUMP_VELOCITY
+			play_player_sfx("dash", 1.22, -9.0)
 
 		elif is_wall_running or wall_jump_grace_timer > 0.0:
 
@@ -264,6 +316,7 @@ func _physics_process(delta: float) -> void:
 			if horizontal_speed > 0.5:
 
 				is_sliding = true
+				play_player_sfx("slide", randf_range(0.94, 1.06), -4.0)
 				slide_timer = SLIDE_DURATION
 				slide_cooldown_timer = SLIDE_COOLDOWN
 
@@ -420,7 +473,9 @@ func _physics_process(delta: float) -> void:
 
 	if global_position.y < FALL_LIMIT:
 		respawn_player()
+		take_damage(5)
 
+	update_footsteps(delta)
 	# Camera and HUD
 	update_slide_camera(delta)
 	update_speedometer()
@@ -472,6 +527,8 @@ func update_speedometer() -> void:
 
 	elif is_wall_running:
 		status = "Wall Running"
+	elif dash_flash_timer > 0.0:
+		status = "Dashing"
 
 	elif is_wall_sliding:
 		status = "Wall Sliding"
@@ -518,6 +575,9 @@ func respawn_player() -> void:
 
 	jump_requested = false
 	slide_requested = false
+	dash_requested = false
+	dash_cooldown = 0.0
+	dash_flash_timer = 0.0
 
 	was_on_wall = false
 
@@ -525,3 +585,61 @@ func respawn_player() -> void:
 
 	first_person_camera.position = camera_stand_position
 	first_person_camera.rotation.z = 0.0
+
+
+# --------------------------------------------------
+# AUDIO
+# --------------------------------------------------
+
+func update_footsteps(delta: float) -> void:
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor() and horizontal_speed > 1.5 and not is_sliding:
+		footstep_timer -= delta
+		if footstep_timer <= 0.0:
+			footstep_audio.stream = FOOTSTEP_SOUNDS[randi_range(0, FOOTSTEP_SOUNDS.size() - 1)]
+			footstep_audio.pitch_scale = randf_range(0.92, 1.08)
+			footstep_audio.play()
+			footstep_timer = 0.34 if Input.is_key_pressed(KEY_SHIFT) else 0.48
+	else:
+		footstep_timer = minf(footstep_timer, 0.12)
+
+func take_damage(amount: int = 1) -> void:
+	play_player_sfx("hit", randf_range(0.9, 0.98), -1.0)
+	chip_bar.set_chips(chip_bar.chips - amount)
+	flash_screen(Color(0.9, 0.05, 0.1, 0.35))
+	if chip_bar.chips <= 0:
+		# Bust: refill the stack and start the score over.
+		var run_manager := get_tree().get_first_node_in_group("run_manager")
+		if run_manager != null:
+			run_manager.reset_run()
+		spawn_position = home_position
+		respawn_player()
+		chip_bar.set_chips(chip_bar.MAX_CHIPS)
+
+
+# Quick screen tint so hits and heals are felt.
+func flash_screen(color: Color) -> void:
+	var flash := ColorRect.new()
+	flash.color = color
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$CanvasLayer.add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_property(flash, "color:a", 0.0, 0.35)
+	tween.tween_callback(flash.queue_free)
+
+
+func heal(amount: int) -> void:
+	if chip_bar.chips < chip_bar.MAX_CHIPS:
+		flash_screen(Color(0.2, 0.9, 0.4, 0.2))
+	chip_bar.set_chips(chip_bar.chips + amount)
+
+
+func play_reward_sound() -> void:
+	reward_audio.play()
+
+
+func play_player_sfx(sound_id: String, pitch: float = 1.0, volume_db: float = 0.0) -> void:
+	var manager := get_tree().get_first_node_in_group("run_manager")
+	if manager != null:
+		manager.play_sfx(sound_id, pitch, volume_db)

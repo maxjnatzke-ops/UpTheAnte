@@ -1,0 +1,4 @@
+Up the Ante
+Version: v18 (combat feedback + audio/effects pass)
+Baseline: supplied v17 archive
+Status: STATICALLY INSPECTED - Godot 4.7 runtime validation still required.

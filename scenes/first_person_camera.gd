@@ -1,17 +1,15 @@
 extends Camera3D
 
-@export var CAMERA_SENS = 0.003
+@export var CAMERA_SENS: float = 0.003
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# The menu manager controls when the mouse is captured.
+	# Do not capture it here: the main menu must remain usable.
+	pass
 
-func _input(event):
-	if event.is_action_pressed("ui_cancel"):
-		get_tree().quit()
-	
-	if event is InputEventMouseMotion:
-		rotation.y -= event.relative.x * CAMERA_SENS
-		rotation.x -= event.relative.y * CAMERA_SENS
-		var maxDownDegree = -60
-		var maxUpDegree = 80
-		rotation.x = clamp(rotation.x, deg_to_rad(maxDownDegree), deg_to_rad(maxUpDegree))
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var sensitivity: float = float(Engine.get_meta("mouse_sensitivity", CAMERA_SENS))
+		rotation.y -= event.relative.x * sensitivity
+		rotation.x -= event.relative.y * sensitivity
+		rotation.x = clampf(rotation.x, deg_to_rad(-60.0), deg_to_rad(80.0))

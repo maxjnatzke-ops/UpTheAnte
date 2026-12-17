@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://b55ovcs7sct0a" path="res://scenes/first_person_camera.gd" id="3_qu4a1"]
 [ext_resource type="Script" uid="uid://1x07pwjg1ss4" path="res://scenes/gun.gd" id="4_mdl7e"]
 [ext_resource type="PackedScene" uid="uid://b35gfhlhs80fg" path="res://projectile.tscn" id="5_qu4a1"]
+[ext_resource type="AudioStream" path="res://Audio/card_pickup.wav" id="6_reward"]
 
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_xy6cu"]
 
@@ -40,6 +41,10 @@ script = ExtResource("3_qu4a1")
 script = ExtResource("4_mdl7e")
 projectile_scene = ExtResource("5_qu4a1")
 
+[node name="ShotAudio" type="AudioStreamPlayer" parent="FirstPersonCamera/WeaponHolder"]
+
+[node name="ReloadAudio" type="AudioStreamPlayer" parent="FirstPersonCamera/WeaponHolder"]
+
 [node name="WeaponModel" type="Node3D" parent="FirstPersonCamera/WeaponHolder" unique_id=1915913612]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, -0.25, -0.6)
 
@@ -64,3 +69,10 @@ surface_material_override/0 = SubResource("StandardMaterial3D_emayw")
 [node name="WeaponRayCast" type="RayCast3D" parent="FirstPersonCamera/WeaponHolder" unique_id=1814453189]
 target_position = Vector3(0, 0, -100)
 collide_with_areas = true
+
+[node name="FootstepAudio" type="AudioStreamPlayer" parent="."]
+volume_db = -7.0
+
+[node name="RewardAudio" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_reward")
+volume_db = -4.0

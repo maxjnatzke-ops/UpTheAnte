@@ -1,0 +1,27 @@
+UP THE ANTE - AUDIO + GAMEPLAY UPDATE
+
+AUDIO
+- Casino ambience now autoplays and is configured to loop through the WAV import settings.
+- Menu hover uses menu_hover.wav (existing connection).
+- Menu button presses use menu_select.wav.
+- Returning from Settings uses menu_back.wav.
+- Pistol firing uses pistol_arcade_shot.wav.
+- Reloading uses reload_mechanical.wav.
+- Walking and sprinting use randomized footstep_1.wav / footstep_2.wav with slightly varied pitch and cadence.
+- Destroying a target plays card_pickup.wav as a reward cue.
+- Music and SFX use the existing Music/SFX buses and settings sliders.
+
+GAMEPLAY
+- Press Q to dash forward. Dash cooldown: 1.25 seconds.
+- Destroyed targets award 100 points.
+- Destroy another target within 3 seconds to build a combo; multiplier increases up to x5.
+- HUD now displays score, targets destroyed, and current combo.
+
+OPENING
+1. Extract the ZIP.
+2. Open the extracted project folder in Godot 4.7.
+3. Allow Godot to import the audio assets. The ambience loop setting is in Audio/casino_ambience_loop.wav.import.
+4. Run the project.
+
+NOTE
+This project was updated from the supplied ZIP. A Godot executable was not available in the editing environment, so the project could not be launched for an in-engine runtime test here.
